@@ -8,6 +8,7 @@ const day = {
   line: "#E2EAEC",
   bg: "#F1F8F8",
   surface: "#FFFFFF",
+  raised: "#FFFFFF", // fields and white buttons, one step above cards
   skyTop: "#9FE3EC", // beach scene
   sky: "#DDF6F6",
   seaLight: "#7FD6DE",
@@ -31,9 +32,10 @@ const day = {
 const night: typeof day = {
   ink: "#E6F2F3",
   inkSoft: "#93AAB1",
-  line: "#24383F",
+  line: "#34505A",
   bg: "#0B181D",
   surface: "#132429",
+  raised: "#1E3740",
   skyTop: "#081F33",
   sky: "#123A4C",
   seaLight: "#1D6F7E",

@@ -15,7 +15,7 @@ const tones = (): Record<Tone, { face: string; edge: string; text: string }> => 
   leaf: { face: C.leaf, edge: C.leafEdge, text: "#fff" },
   coral: { face: C.coral, edge: C.coralEdge, text: "#fff" },
   sun: { face: C.sun, edge: C.sunEdge, text: C.ink },
-  white: { face: C.surface, edge: C.line, text: C.ink },
+  white: { face: C.raised, edge: C.line, text: C.ink },
 });
 
 const EDGE = 4;
@@ -116,7 +116,7 @@ export function Segments<V extends string | number>({ options, value, onChange }
 
   return (
     <View style={s.seg} accessibilityRole="tablist">
-      <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 3, bottom: 3, left: 0, borderRadius: 11, backgroundColor: C.surface, borderWidth: 1, borderColor: C.line }, pill]} />
+      <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 3, bottom: 3, left: 0, borderRadius: 11, backgroundColor: C.raised, borderWidth: 1, borderColor: C.line }, pill]} />
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -186,7 +186,7 @@ export const s = themed(() => StyleSheet.create({
   seg: { flexDirection: "row", backgroundColor: C.line, borderRadius: 14, padding: 3 },
   segItem: { flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center" },
   segText: { fontFamily: F.uiBold, fontSize: 14, color: C.inkSoft },
-  input: { backgroundColor: C.surface, borderWidth: 2, borderColor: C.line, borderRadius: 14, paddingHorizontal: 14, minHeight: 52, fontSize: 17, fontFamily: F.ui, color: C.ink },
+  input: { backgroundColor: C.raised, borderWidth: 2, borderColor: C.line, borderRadius: 14, paddingHorizontal: 14, minHeight: 52, fontSize: 17, fontFamily: F.ui, color: C.ink },
 }));
 
 // CSS transitions (Reanimated 4) for Animated views: press feedback, selection colour, progress fills.

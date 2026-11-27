@@ -335,7 +335,7 @@ function Spell({ word, learn, locked, onDone }: { word: Word; learn: string; loc
         {target.map((ch, i) => (
           <View key={i} style={{ width: 34, height: 48, borderBottomWidth: 3, borderColor: i < used.length ? (complete ? C.leaf : C.sea) : C.line, alignItems: "center", justifyContent: "center" }}>
             {i < used.length && (
-              <Animated.Text entering={LETTER_IN} style={[T.word, { fontSize: 26, color: complete ? C.leafEdge : C.ink }]}>
+              <Animated.Text entering={LETTER_IN} style={[T.word, { fontSize: 26, lineHeight: 34, color: complete ? C.leafEdge : C.ink }]}>
                 {ch}
               </Animated.Text>
             )}
@@ -358,7 +358,7 @@ function Spell({ word, learn, locked, onDone }: { word: Word; learn: string; loc
                     shaking ? unlessReduced(reduced, SHAKE) : undefined,
                   ]}
                 >
-                  {!gone && <Text style={[T.word, { fontSize: 24 }]}>{t.ch.toLocaleLowerCase()}</Text>}
+                  {!gone && <Text style={[T.word, { fontSize: 24, lineHeight: 32 }]}>{t.ch.toLocaleLowerCase()}</Text>}
                 </Animated.View>
               )}
             </Pressable>

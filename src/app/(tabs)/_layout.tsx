@@ -1,7 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Tabs } from "expo-router";
 import { useEffect } from "react";
-import type { ColorValue } from "react-native";
+import { Pressable, type ColorValue, type PressableProps } from "react-native";
 import { consumeReturnToSettings } from "@/lib/themePref";
 import { C, F, type IconName } from "@/lib/ui";
 
@@ -26,6 +26,8 @@ export default function TabLayout() {
         tabBarLabelStyle: { fontFamily: F.uiHeavy, fontSize: 11, lineHeight: 14 },
         tabBarStyle: { backgroundColor: C.surface, borderTopColor: C.line, borderTopWidth: 1 },
         sceneStyle: { backgroundColor: C.bg },
+        // Plain Pressable: no Android ripple spilling outside the bar.
+        tabBarButton: ({ ref: _ref, href: _href, ...props }) => <Pressable {...(props as PressableProps)} />,
       }}
     >
       <Tabs.Screen name="index" options={{ title: "Words", tabBarIcon: icon("book") }} />

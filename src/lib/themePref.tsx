@@ -1,5 +1,6 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import * as SystemUI from "expo-system-ui";
 import { StatusBar } from "expo-status-bar";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useColorScheme, View } from "react-native";
@@ -37,6 +38,9 @@ export function AppTheme({ children }: { children: ReactNode }) {
 
   const name: ThemeName = pref === "system" ? (system === "dark" ? "night" : "day") : pref;
   setTheme(name); // before children render, so every style reads the right palette
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(C.bg).catch(() => {});
+  }, [name]);
   const base = name === "night" ? DarkTheme : DefaultTheme;
   const nav = { ...base, colors: { ...base.colors, background: C.bg, card: C.surface, text: C.ink, border: C.line, primary: C.sea } };
 
