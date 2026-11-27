@@ -1,0 +1,24 @@
+I want to build mobile app for learning only words in romanian and german, like this English -> Romanian, English -> German, Ukrainian -> English
+
+The idea is to have crossplatform on android and ios with a vocabulary and main flow:
+
+Main flow:
+Words are added manually to the vocabulary, then the system finds the translatation, gender of the word (article), picture and sound pronanciation
+
+I, as a user, learn 5-10 words in a session, I go througth a few rounds:
+
+1. Word translate (match 1 word to right translation, then each of the N words)
+2. Right picture selection (match each words with its image, then each of the words)
+3. Write a word by letters
+4. Listen to a sound and select the right word
+
+
+Each words needs to be learned in two session correctly, almost without errors to be marked as learned in the vocabulary.
+
+
+As a user, I can mark a learned word as not learned, so that I can learn the words again I forgot.
+
+As a user, I want to connect MCP server to add more words from pdf files and images, so that I can upload them to GPT or Claude and they will find translation, image, pronanciation, gender, etc
+
+Consider Convex as DB.
+
