@@ -35,7 +35,7 @@ Tools: `list_courses`, `list_words`, `find_images`, `add_words`. Pictures must b
 
 ## How learning works
 
-Each word has a level from 0 to 5. A lesson with at most 1 mistake moves it up one level; more mistakes move it down one. The next review is 0d / 1d / 3d / 7d / 14d / 30d later. Level ≥ 2 = learned. "Mark as not learned" resets a word to level 0.
+Each word has a level from 0 to 3. A lesson with at most 1 mistake on the word moves it up one level, 2 mistakes keep the level, 3 or more move it down one. Two good lessons make a word learned (the second one the next day); it is then reviewed after 7 days, then every 30 days. "Mark as not learned" resets a word to level 0.
 
 ## Development
 
