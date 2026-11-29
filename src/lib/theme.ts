@@ -15,6 +15,7 @@ const day = {
   seaDeep: "#0A7F8C",
   sand: "#F6DDA8",
   orb: "#FFB020", // the sun
+  skyInk: "#0B7F8A", // accent text on the beach sky
   sea: "#0FA3B1",
   seaEdge: "#0B7F8A",
   seaTint: "#DCF4F5",
@@ -42,6 +43,7 @@ const night: typeof day = {
   seaDeep: "#0A4D59",
   sand: "#B89A63",
   orb: "#EFEBD6", // the moon
+  skyInk: "#9FE3EC",
   sea: "#1FB6C4",
   seaEdge: "#127F8A",
   seaTint: "#123B42",
@@ -74,6 +76,7 @@ export const F = {
   ui: "Manrope_500Medium",
   uiBold: "Manrope_700Bold",
   uiHeavy: "Manrope_800ExtraBold",
+  letters: "AtkinsonHyperlegible_700Bold", // spelling tiles: I, l, 1 and ! look different
 };
 
 const makeType = () =>

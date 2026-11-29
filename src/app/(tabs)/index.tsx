@@ -14,6 +14,14 @@ import { Button, C, Card, F, Field, IconButton, LevelPips, ProgressBar, s, Segme
 import { WordSheet } from "@/lib/WordSheet";
 
 type Filter = "all" | "learning" | "learned";
+type Sort = "oldest" | "newest" | "az" | "za";
+type W = { term: string; _creationTime: number };
+const SORTS: Record<Sort, (a: W, b: W) => number> = {
+  oldest: (a, b) => a._creationTime - b._creationTime,
+  newest: (a, b) => b._creationTime - a._creationTime,
+  az: (a, b) => a.term.localeCompare(b.term),
+  za: (a, b) => b.term.localeCompare(a.term),
+};
 
 const ROW_REFLOW = LinearTransition.duration(200); // closes the gap when a word is deleted or filtered out
 
@@ -24,6 +32,7 @@ export default function Words() {
 
 function WordList({ course }: { course: Course }) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<Sort>("oldest");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   // One query for the whole course; the filter runs on the phone, so switching tabs is instant.
@@ -35,8 +44,8 @@ function WordList({ course }: { course: Course }) {
     return [...(words ?? [])]
       .filter((w) => filter === "all" || isLearned(w.level) === (filter === "learned"))
       .filter((w) => !needle || w.term.toLocaleLowerCase().includes(needle) || w.translation.toLocaleLowerCase().includes(needle))
-      .sort((a, b) => a.term.localeCompare(b.term));
-  }, [words, q, filter]);
+      .sort(SORTS[sort]);
+  }, [words, q, filter, sort]);
 
   const counts = useMemo(() => {
     const learned = (words ?? []).filter((w) => isLearned(w.level)).length;
@@ -48,8 +57,8 @@ function WordList({ course }: { course: Course }) {
       <Beach height={190}>
         <CourseChip course={course} />
         <Text style={[T.hero, { marginTop: 6 }]}>{lang(course.learn).name}</Text>
-        <Text style={[T.bodyBold, { color: C.seaEdge }]}>
-          {course.total === 0 ? "Your beach is empty" : `${course.total} words in your collection`}
+        <Text style={[T.bodyBold, { color: C.skyInk }]}>
+          {course.total === 0 ? "Your beach is empty" : `${course.total} words in your vocabulary`}
         </Text>
       </Beach>
       <View style={[s.body, { marginTop: course.total > 0 ? -34 : 12 }]}>
@@ -75,6 +84,16 @@ function WordList({ course }: { course: Course }) {
               ]}
               value={filter}
               onChange={setFilter}
+            />
+            <Segments<Sort>
+              options={[
+                { value: "oldest", label: "Oldest" },
+                { value: "newest", label: "Newest" },
+                { value: "az", label: "A–Z" },
+                { value: "za", label: "Z–A" },
+              ]}
+              value={sort}
+              onChange={setSort}
             />
           </>
         )}

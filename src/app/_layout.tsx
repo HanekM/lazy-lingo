@@ -3,6 +3,7 @@ import { ConvexAuthProvider, useAuthActions } from "@convex-dev/auth/react";
 import { Manrope_500Medium } from "@expo-google-fonts/manrope/500Medium";
 import { Manrope_700Bold } from "@expo-google-fonts/manrope/700Bold";
 import { Manrope_800ExtraBold } from "@expo-google-fonts/manrope/800ExtraBold";
+import { AtkinsonHyperlegible_700Bold } from "@expo-google-fonts/atkinson-hyperlegible/700Bold";
 import { Unbounded_700Bold } from "@expo-google-fonts/unbounded/700Bold";
 import { Unbounded_800ExtraBold } from "@expo-google-fonts/unbounded/800ExtraBold";
 import { ConvexReactClient, useConvexAuth } from "convex/react";
@@ -28,7 +29,7 @@ const secureStorage = {
 };
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ Unbounded_700Bold, Unbounded_800ExtraBold, Manrope_500Medium, Manrope_700Bold, Manrope_800ExtraBold });
+  const [fontsLoaded, fontError] = useFonts({ Unbounded_700Bold, Unbounded_800ExtraBold, Manrope_500Medium, Manrope_700Bold, Manrope_800ExtraBold, AtkinsonHyperlegible_700Bold });
   if (fontError) console.warn("Fonts failed to load, using system fonts", fontError);
   // Never block the app on fonts: after 4 s, carry on with system fonts.
   const [fontTimeout, setFontTimeout] = useState(false);

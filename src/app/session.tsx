@@ -10,7 +10,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { isLearned } from "@convex/lib/progress";
 import { Beach } from "@/lib/Beach";
 import { BANNER_IN, BANNER_OUT, POP, QUESTION_IN, QUESTION_OUT, SHAKE, stagger, unlessReduced } from "@/lib/motion";
-import { isNextLetter, letters, pickOptions, ROUND_ICONS, ROUND_PROMPTS, ROUNDS, shuffle, type Round } from "@/lib/session";
+import { isNextLetter, letters, pickOptions, spellWords, ROUND_ICONS, ROUND_PROMPTS, ROUNDS, shuffle, type Round } from "@/lib/session";
 import { sfx } from "@/lib/sfx";
 import { speak } from "@/lib/speak";
 import { Button, C, F, IconButton, ProgressBar, s, T, tx } from "@/lib/ui";
@@ -59,12 +59,15 @@ export default function SessionScreen() {
 }
 
 const eligible = (round: Round, words: Word[]) => (round === "picture" ? words.filter((w) => w.imageUrl) : words);
+// No pictures in this lesson → the picture round becomes matching words to translations.
+const lessonRounds = (words: Word[]) =>
+  ROUNDS.map((r): Round => (r === "picture" && !eligible(r, words).length ? "match" : r)).filter((r) => eligible(r, words).length > 0);
 
 function Session({ data }: { data: SessionData }) {
   const { words, pool, learn } = data;
   const insets = useSafeAreaInsets();
   const byId = useMemo(() => new Map(words.map((w) => [w._id, w])), [words]);
-  const rounds = useMemo(() => ROUNDS.filter((r) => eligible(r, words).length > 0), [words]);
+  const rounds = useMemo(() => lessonRounds(words), [words]);
   const totalSteps = useMemo(() => rounds.reduce((n, r) => n + eligible(r, words).length, 0), [rounds, words]);
   const [roundIdx, setRoundIdx] = useState(0);
   const [queue, setQueue] = useState<Id<"words">[]>(() => shuffle(eligible(rounds[0], words)).map((w) => w._id));
@@ -106,8 +109,30 @@ function Session({ data }: { data: SessionData }) {
   }
 
   function next() {
-    if (!word || !feedback) return;
-    const rest = feedback.ok ? queue.slice(1) : [...queue.slice(1), word._id]; // a miss comes back at the end of the round
+    if (word && feedback) advance(feedback.ok);
+  }
+
+  // Skipping a spelling counts neither as right nor wrong; the word just moves on.
+  function skip() {
+    if (word && !feedback) advance(true);
+  }
+
+  function advance(ok: boolean) {
+    if (!word) return;
+    moveOn(ok ? queue.slice(1) : [...queue.slice(1), word._id]); // a miss comes back at the end of the round
+  }
+
+  // Matching: each pair is checked on its own; a wrong pair is one error for the word on the left.
+  function matchPair(id: Id<"words">, ok: boolean) {
+    if (ok) sfx.correct();
+    else return sfx.wrong(), setErrors((e) => ({ ...e, [id]: (e[id] ?? 0) + 1 }));
+    speak(byId.get(id)!, learn);
+    const rest = queue.filter((q) => q !== id);
+    setQueue(rest.length ? rest : queue); // keep the round on screen until the last pair settles
+    if (!rest.length) setTimeout(() => moveOn([]), 600);
+  }
+
+  function moveOn(rest: Id<"words">[]) {
     setFeedback(null);
     setTurn((t) => t + 1);
     if (rest.length) return setQueue(rest);
@@ -170,7 +195,8 @@ function Session({ data }: { data: SessionData }) {
               onPick={(ok) => answer(ok, ok ? `${display(word)} = ${word.translation}` : `That was not ${display(word)} (${word.translation}).`)}
             />
           )}
-          {round === "spell" && <Spell word={word} learn={learn} locked={!!feedback} onDone={(ok) => answer(ok, ok ? display(word) : `Spelled: ${display(word)}`)} />}
+          {round === "match" && <Match words={words} onPair={matchPair} />}
+          {round === "spell" && <Spell word={word} learn={learn} locked={!!feedback} onSkip={skip} onDone={(ok) => answer(ok, ok ? display(word) : `Spelled: ${display(word)}`)} />}
           {round === "listen" && (
             <Choice
               prompt={<Listen word={word} learn={learn} />}
@@ -292,14 +318,78 @@ function Choice({ prompt, correct, options, images, wordOptions, locked, onPick 
   );
 }
 
-function Spell({ word, learn, locked, onDone }: { word: Word; learn: string; locked: boolean; onDone: (ok: boolean) => void }) {
+/** Words on the left, translations on the right, both shuffled. Tap one of each; a right pair turns green and settles. */
+function Match({ words, onPair }: { words: Word[]; onPair: (id: Id<"words">, ok: boolean) => void }) {
   const reduced = useReducedMotion();
+  const [left] = useState(() => shuffle(words));
+  const [right] = useState(() => shuffle(words));
+  const [sel, setSel] = useState<{ l?: Id<"words">; r?: Id<"words"> }>({});
+  const [done, setDone] = useState<Id<"words">[]>([]);
+  const [wrong, setWrong] = useState<{ l: Id<"words">; r: Id<"words">; n: number } | null>(null);
+
+  function pick(side: "l" | "r", id: Id<"words">) {
+    if (done.includes(id)) return;
+    const next = { ...sel, [side]: id };
+    if (!next.l || !next.r) return sfx.tap(), setSel(next);
+    setSel({});
+    const ok = next.l === next.r;
+    if (ok) setDone((d) => [...d, next.l!]);
+    else setWrong((w) => ({ l: next.l!, r: next.r!, n: (w?.n ?? 0) + 1 }));
+    onPair(next.l, ok);
+  }
+
+  const column = (side: "l" | "r", list: Word[]) => (
+    <View style={{ flex: 1, gap: 10 }}>
+      {list.map((w, i) => {
+        const matched = done.includes(w._id);
+        const selected = sel[side] === w._id;
+        const shaking = wrong?.[side] === w._id;
+        const border = matched ? C.leaf : selected ? C.sea : shaking ? C.coral : C.line;
+        const bg = matched ? C.leafTint : selected ? C.seaTint : C.surface;
+        const label = side === "l" ? display(w) : w.translation;
+        return (
+          <Animated.View key={shaking ? `${w._id}-${wrong.n}` : w._id} entering={stagger(i)}>
+            <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected, disabled: matched }} disabled={matched} onPress={() => pick(side, w._id)}>
+              {({ pressed }) => (
+                <Animated.View
+                  style={[
+                    s.card,
+                    { minHeight: 56, paddingVertical: 10, paddingHorizontal: 10, justifyContent: "center", borderColor: border, backgroundColor: bg, opacity: matched ? 0.55 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
+                    tx.press,
+                    shaking ? unlessReduced(reduced, SHAKE) : undefined,
+                  ]}
+                >
+                  <Text style={[side === "l" ? T.word : T.bodyBold, { fontSize: 16, lineHeight: 21, textAlign: "center", color: matched ? C.leafEdge : C.ink }]}>{label}</Text>
+                </Animated.View>
+              )}
+            </Pressable>
+          </Animated.View>
+        );
+      })}
+    </View>
+  );
+
+  return (
+    <View style={{ flexDirection: "row", gap: 10, paddingTop: 12 }}>
+      {column("l", left)}
+      {column("r", right)}
+    </View>
+  );
+}
+
+function Spell({ word, learn, locked, onDone, onSkip }: { word: Word; learn: string; locked: boolean; onDone: (ok: boolean) => void; onSkip: () => void }) {
+  const reduced = useReducedMotion();
+  const { width } = useWindowDimensions();
   const target = letters(word.term);
+  const groups = useMemo(() => spellWords(word.term), [word.term]);
   const [tiles] = useState(() => shuffle(target.map((ch, i) => ({ ch, i }))));
   const [used, setUsed] = useState<number[]>([]);
   const [mistake, setMistake] = useState(false);
   const [wrong, setWrong] = useState<{ i: number; n: number } | null>(null);
   const complete = used.length === target.length;
+  // Each word stays on one line, so long words get narrower slots instead of breaking mid-word.
+  const longest = Math.max(...groups.map((g) => g.length));
+  const slot = Math.max(20, Math.min(34, Math.floor((width - 40) / longest) - 4));
 
   function tap(t: { ch: string; i: number }) {
     if (used.includes(t.i) || complete || locked) return;
@@ -325,19 +415,31 @@ function Spell({ word, learn, locked, onDone }: { word: Word; learn: string; loc
     onDone(false);
   }
 
+  const letterStyle = { fontFamily: F.letters, fontSize: slot < 30 ? 22 : 26, lineHeight: 34 };
+
   return (
     <View style={{ gap: 18, alignItems: "center", paddingTop: 8 }}>
       {word.imageUrl && <Image source={{ uri: word.imageUrl }} style={{ width: 128, height: 128, borderRadius: 20, backgroundColor: C.line }} />}
       <Text style={T.h2}>{word.translation}</Text>
 
-      <View accessibilityLabel={`Your answer: ${target.slice(0, used.length).join("")}`} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, minHeight: 52 }}>
-        {word.article ? <Text style={[T.word, { color: C.inkSoft, alignSelf: "center", marginRight: 4 }]}>{word.article}</Text> : null}
-        {target.map((ch, i) => (
-          <View key={i} style={{ width: 34, height: 48, borderBottomWidth: 3, borderColor: i < used.length ? (complete ? C.leaf : C.sea) : C.line, alignItems: "center", justifyContent: "center" }}>
-            {i < used.length && (
-              <Animated.Text entering={LETTER_IN} style={[T.word, { fontSize: 26, lineHeight: 34, color: complete ? C.leafEdge : C.ink }]}>
-                {ch}
-              </Animated.Text>
+      <View accessibilityLabel={`Your answer: ${target.slice(0, used.length).join("")}`} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: 18, rowGap: 10, minHeight: 52 }}>
+        {word.article ? <Text style={[T.word, { color: C.inkSoft }]}>{word.article}</Text> : null}
+        {groups.map((g, gi) => (
+          <View key={gi} style={{ flexDirection: "row", gap: 4 }}>
+            {g.map(({ ch, slot: i }, ci) =>
+              i === null ? (
+                <View key={ci} style={{ height: 48, justifyContent: "center" }}>
+                  <Text style={[letterStyle, { color: C.inkSoft }]}>{ch}</Text>
+                </View>
+              ) : (
+                <View key={ci} style={{ width: slot, height: 48, borderBottomWidth: 3, borderColor: i < used.length ? (complete ? C.leaf : C.sea) : C.line, alignItems: "center", justifyContent: "center" }}>
+                  {i < used.length && (
+                    <Animated.Text entering={LETTER_IN} style={[letterStyle, { color: complete ? C.leafEdge : C.ink }]}>
+                      {target[i]}
+                    </Animated.Text>
+                  )}
+                </View>
+              ),
             )}
           </View>
         ))}
@@ -358,18 +460,22 @@ function Spell({ word, learn, locked, onDone }: { word: Word; learn: string; loc
                     shaking ? unlessReduced(reduced, SHAKE) : undefined,
                   ]}
                 >
-                  {!gone && <Text style={[T.word, { fontSize: 24, lineHeight: 32 }]}>{t.ch.toLocaleLowerCase()}</Text>}
+                  {!gone && <Text style={{ fontFamily: F.letters, fontSize: 26, lineHeight: 34, color: C.ink }}>{t.ch}</Text>}
                 </Animated.View>
               )}
             </Pressable>
           );
         })}
       </View>
-      {!complete && !locked && <Button title="Show me the word" tone="white" onPress={reveal} style={{ alignSelf: "stretch" }} />}
+      {!complete && !locked && (
+        <View style={{ flexDirection: "row", gap: 10, alignSelf: "stretch" }}>
+          <Button title="Show me" tone="white" onPress={reveal} style={{ flex: 1 }} />
+          <Button title="Skip" icon="play-skip-forward" tone="white" onPress={onSkip} style={{ flex: 1 }} />
+        </View>
+      )}
     </View>
   );
 }
-
 
 /** One burst of falling confetti, pure CSS keyframes on the UI thread. Skipped under Reduce Motion. */
 function Confetti() {

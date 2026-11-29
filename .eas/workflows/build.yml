@@ -1,0 +1,14 @@
+# Builds an installable Android APK on every push to main. iOS is left out until there is an Apple Developer account.
+name: Build app
+
+on:
+  push:
+    branches: ['main']
+
+jobs:
+  build_android:
+    name: Build Android
+    type: build
+    params:
+      platform: android
+      profile: preview

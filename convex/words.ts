@@ -204,10 +204,16 @@ export const pickSession = query({
   args: { courseId: v.id("courses"), size: v.number(), now: v.number() }, // `now` from the client keeps the query cacheable
   handler: async (ctx, { courseId, size, now }) => {
     const course = await ownCourse(ctx, await requireUserId(ctx), courseId);
-    const due = await ctx.db
+    const n = Math.min(Math.max(size, 1), 20);
+    // Oldest-added due words first, with some randomness: n picked from the 3n oldest, so early words get learned quickly.
+    // ponytail: collects every due word of the course; fine for a few thousand words, add a creation-time index past that.
+    const oldest = (await ctx.db
       .query("words")
       .withIndex("by_course_due", (q) => q.eq("courseId", courseId).lte("dueAt", now))
-      .take(Math.min(Math.max(size, 1), 20));
+      .collect())
+      .sort((a, b) => a._creationTime - b._creationTime)
+      .slice(0, n * 3);
+    const due = shuffle(oldest).slice(0, n); // Math.random is seeded per query run in Convex, so the same args give the same lesson
     // Distractors for multiple choice: any words of this course.
     const pool = await byCourse(ctx, courseId).take(60);
     return {
@@ -251,3 +257,12 @@ export const setImage = mutation({
     await ctx.db.patch(id, { imageUrl, imageCredit: imageUrl ? imageCredit : undefined });
   },
 });
+
+function shuffle<T>(xs: T[]): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}

@@ -32,7 +32,7 @@ function LearnCourse({ course }: { course: Course }) {
     <ScrollView style={s.page} contentContainerStyle={{ paddingBottom: 32 }}>
       <Beach height={230}>
         <CourseChip course={course} />
-        <Text style={[T.label, { color: C.seaEdge, marginTop: 8 }]}>
+        <Text style={[T.label, { color: C.skyInk, marginTop: 8 }]}>
           {lang(course.learn).flag} Today's lesson
         </Text>
         <Text style={T.hero}>{!session ? " " : due === 0 ? "All caught up" : due === 1 ? "1 word ready" : `${due} words ready`}</Text>
